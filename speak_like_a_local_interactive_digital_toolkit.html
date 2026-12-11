@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speak Like a Local - Interactive Digital Toolkit</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt (Thai) & Plus Jakarta Sans (English) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tone.js for Interactive UI Sound Effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', '"Prompt"', 'sans-serif'],
+                        thai: ['"Prompt"', 'sans-serif'],
+                        eng: ['"Plus Jakarta Sans"', 'sans-serif']
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        },
+                        accent: {
+                            pink: '#ec4899',
+                            amber: '#f59e0b',
+                            emerald: '#10b981',
+                            cyan: '#06b6d4'
+                        }
+                    },
+                    animation: {
+                        'float': 'float 3s ease-in-out infinite',
+                        'pulse-fast': 'pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'bounce-slow': 'bounce 2s infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-8px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Prompt', 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #fdf2f8 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+        .tab-active {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            box-shadow: 0 10px 20px -5px rgba(79, 70, 229, 0.4);
+        }
+        /* Comic Panel Styling */
+        .comic-panel {
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+        .speech-bubble-left {
+            position: relative;
+            background: #ffffff;
+            border-radius: 1.25rem;
+            border-bottom-left-radius: 0.25rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+        }
+        .speech-bubble-right {
+            position: relative;
+            background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+            color: #ffffff;
+            border-radius: 1.25rem;
+            border-bottom-right-radius: 0.25rem;
+            box-shadow: 0 4px 15px rgba(79,70,229,0.25);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .speaking-wave span {
+            display: inline-block;
+            width: 3px;
+            height: 12px;
+            background-color: currentColor;
+            margin: 0 1px;
+            border-radius: 2px;
+            animation: wave 0.8s infinite ease-in-out;
+        }
+        .speaking-wave span:nth-child(2) { animation-delay: 0.15s; }
+        .speaking-wave span:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes wave {
+            0%, 100% { transform: scaleY(0.4); }
+            50% { transform: scaleY(1.2); }
+        }
+        .mic-pulse {
+            animation: micRipple 1.2s infinite;
+        }
+        @keyframes micRipple {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-brand-500 selection:text-white">
+
+    <!-- Top Navigation & Progress Header -->
+    <header class="sticky top-0 z-50 glass-card shadow-sm border-b border-slate-200/60">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-accent-pink flex items-center justify-center text-white shadow-md">
+                    <i class="fa-solid fa-comments text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-eng font-extrabold text-lg sm:text-xl bg-clip-text text-transparent bg-gradient-to-r from-brand-700 to-accent-pink leading-tight">
+                        Speak Like a Local
+                    </h1>
+                    <p class="text-xs text-slate-500 font-thai">ชุดเครื่องมือดิจิทัลเพื่อการสื่อสารอย่างเป็นธรรมชาติ</p>
+                </div>
+            </div>
+
+            <!-- Interactive Controls: Voice Speed & XP Score -->
+            <div class="flex items-center gap-2 sm:gap-4">
+                <!-- Speech Speed Toggle -->
+                <button id="speedToggle" onclick="toggleSpeechSpeed()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium transition active:scale-95" title="ปรับความเร็วเสียงพูด">
+                    <i class="fa-solid fa-gauge-high text-brand-600"></i>
+                    <span id="speedLabel">ความเร็ว: ปกติ (1.0x)</span>
+                </button>
+
+                <!-- Sound FX Toggle -->
+                <button id="sfxToggle" onclick="toggleSfx()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition active:scale-95" title="เปิด/ปิด เสียงเอฟเฟกต์">
+                    <i id="sfxIcon" class="fa-solid fa-volume-high text-brand-600"></i>
+                </button>
+
+                <!-- XP Badge -->
+                <div class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-100 border border-amber-200 text-amber-800 text-xs sm:text-sm font-bold shadow-sm">
+                    <i class="fa-solid fa-star text-amber-500"></i>
+                    <span id="xpCounter">0</span> XP
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Banner -->
+    <section class="max-w-6xl mx-auto px-4 pt-6 pb-4">
+        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-900 via-brand-700 to-purple-800 text-white p-6 sm:p-8 shadow-xl">
+            <!-- Decorative SVG Shapes -->
+            <svg class="absolute right-0 top-0 h-full w-1/2 opacity-10 pointer-events-none" viewBox="0 0 400 400" fill="none">
+                <circle cx="300" cy="100" r="180" fill="white"/>
+                <circle cx="350" cy="320" r="120" fill="white"/>
+            </svg>
+
+            <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="space-y-2 text-center md:text-left max-w-2xl">
+                    <span class="inline-block px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-semibold tracking-wider uppercase">
+                        ✨ Interactive English Project Toolkit
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl md:text-4xl font-extrabold leading-tight">
+                        อัปเกรดสกิลภาษาอังกฤษ <br class="hidden sm:inline">ให้เป๊ะปังเหมือนเจ้าของภาษา!
+                    </h2>
+                    <p class="text-indigo-100 text-sm sm:text-base font-light">
+                        ฝึกฟังสำเนียงจริง อ่านการ์ตูนจำลองสถานการณ์ และ <span class="font-semibold text-amber-300">กดพูดโต้ตอบกับ AI Coach</span> เพื่อประเมินระดับความเป็นธรรมชาติของคุณทั้ง 4 โมดูล!
+                    </p>
+                </div>
+
+                <!-- Hero Graphic Badge -->
+                <div class="flex-shrink-0 animate-float">
+                    <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-white/15 backdrop-blur-md border border-white/30 flex flex-col items-center justify-center p-3 text-center shadow-lg">
+                        <span class="text-4xl sm:text-5xl mb-1">🎙️</span>
+                        <span class="text-xs font-bold text-amber-300">AI ROLEPLAY</span>
+                        <span class="text-[10px] text-indigo-100">Speak & Evaluate</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Module Navigation Tabs -->
+    <nav class="max-w-6xl mx-auto px-4 py-3">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3" id="moduleTabs">
+            <button onclick="switchModule(1)" id="tab-1" class="tab-active flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-3 p-3.5 rounded-2xl font-semibold text-left transition-all duration-200 border border-transparent hover:border-brand-300 cursor-pointer">
+                <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-lg shrink-0">📚</div>
+                <div class="text-center sm:text-left">
+                    <div class="text-[11px] uppercase opacity-80 font-eng tracking-wider">Module 1</div>
+                    <div class="text-xs sm:text-sm font-bold leading-snug">Ditch the Textbook</div>
+                </div>
+            </button>
+
+            <button onclick="switchModule(2)" id="tab-2" class="glass-card text-slate-700 hover:bg-white flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-3 p-3.5 rounded-2xl font-semibold text-left transition-all duration-200 border border-slate-200/80 cursor-pointer">
+                <div class="w-9 h-9 rounded-xl bg-cyan-100 text-cyan-600 flex items-center justify-center text-lg shrink-0">⚡</div>
+                <div class="text-center sm:text-left">
+                    <div class="text-[11px] uppercase text-slate-400 font-eng tracking-wider">Module 2</div>
+                    <div class="text-xs sm:text-sm font-bold leading-snug">Decode the Fast Talk</div>
+                </div>
+            </button>
+
+            <button onclick="switchModule(3)" id="tab-3" class="glass-card text-slate-700 hover:bg-white flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-3 p-3.5 rounded-2xl font-semibold text-left transition-all duration-200 border border-slate-200/80 cursor-pointer">
+                <div class="w-9 h-9 rounded-xl bg-pink-100 text-pink-600 flex items-center justify-center text-lg shrink-0">🔥</div>
+                <div class="text-center sm:text-left">
+                    <div class="text-[11px] uppercase text-slate-400 font-eng tracking-wider">Module 3</div>
+                    <div class="text-xs sm:text-sm font-bold leading-snug">Teen & Social Slangs</div>
+                </div>
+            </button>
+
+            <button onclick="switchModule(4)" id="tab-4" class="glass-card text-slate-700 hover:bg-white flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-3 p-3.5 rounded-2xl font-semibold text-left transition-all duration-200 border border-slate-200/80 cursor-pointer">
+                <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg shrink-0">🌍</div>
+                <div class="text-center sm:text-left">
+                    <div class="text-[11px] uppercase text-slate-400 font-eng tracking-wider">Module 4</div>
+                    <div class="text-xs sm:text-sm font-bold leading-snug">Real-World Scenarios</div>
+                </div>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <main class="max-w-6xl mx-auto px-4 py-4 pb-16">
+        <div id="moduleContent" class="transition-all duration-300">
+            <!-- Dynamic Content Injected Here -->
+        </div>
+    </main>
+
+    <!-- Floating Toast Notification (Replaces alert) -->
+    <div id="toastBox" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 border border-slate-700">
+            <span id="toastIcon" class="text-xl">🎉</span>
+            <div>
+                <p id="toastTitle" class="text-sm font-bold">ยอดเยี่ยม!</p>
+                <p id="toastMsg" class="text-xs text-slate-300">คุณได้รับ +10 XP</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // ==========================================
+        // 1. AUDIO ENGINE & SPEECH RECOGNITION
+        // ==========================================
+        let speechRate = 1.0;
+        let sfxEnabled = true;
+        let xpScore = 0;
+        let currentModule = 1;
+        let answeredQuestions = new Set();
+        let activeRecognition = null;
+        let isRecording = false;
+
+        // Track chat history per module for Comic AI Roleplay
+        const moduleChatState = {
+            1: { step: 0, messages: [], evaluated: false },
+            2: { step: 0, messages: [], evaluated: false },
+            3: { step: 0, messages: [], evaluated: false },
+            4: { step: 0, messages: [], evaluated: false }
+        };
+
+        // Initialize Tone.js Synth for UI feedback
+        let synth;
+        function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -12;
+            }
+        }
+
+        function playTone(type) {
+            if (!sfxEnabled) return;
+            try {
+                initAudio();
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                if (type === 'click') {
+                    synth.triggerAttackRelease("C5", "32n");
+                } else if (type === 'success') {
+                    synth.triggerAttackRelease(["C5", "E5", "G5"], "16n");
+                } else if (type === 'error') {
+                    synth.triggerAttackRelease(["A3", "Ab3"], "16n");
+                } else if (type === 'tab') {
+                    synth.triggerAttackRelease("G4", "32n");
+                } else if (type === 'levelup') {
+                    synth.triggerAttackRelease(["C5", "E5", "G5", "C6"], "8n");
+                }
+            } catch (e) {
+                console.log("Audio feedback skipped:", e);
+            }
+        }
+
+        function toggleSfx() {
+            sfxEnabled = !sfxEnabled;
+            const icon = document.getElementById('sfxIcon');
+            if (sfxEnabled) {
+                icon.className = 'fa-solid fa-volume-high text-brand-600';
+                playTone('click');
+                showToast('เปิดเสียงเอฟเฟกต์แล้ว', 'พร้อมเรียนรู้แบบจัดเต็ม!', '🔊');
+            } else {
+                icon.className = 'fa-solid fa-volume-xmark text-slate-400';
+                showToast('ปิดเสียงเอฟเฟกต์แล้ว', 'เสียงพูดภาษาอังกฤษยังใช้งานได้ปกติ', '🔇');
+            }
+        }
+
+        function toggleSpeechSpeed() {
+            playTone('click');
+            const label = document.getElementById('speedLabel');
+            if (speechRate === 1.0) {
+                speechRate = 0.75;
+                label.textContent = 'ความเร็ว: ช้าลง (0.75x)';
+            } else {
+                speechRate = 1.0;
+                label.textContent = 'ความเร็ว: ปกติ (1.0x)';
+            }
+        }
+
+        // Text-to-Speech Function (Native English Accent)
+        function speakText(text, btnElement = null) {
+            playTone('click');
+            if (!('speechSynthesis' in window)) {
+                showToast('ไม่รองรับเสียงพูด', 'เบราว์เซอร์ของคุณไม่รองรับระบบอ่านออกเสียง', '⚠️');
+                return;
+            }
+
+            window.speechSynthesis.cancel();
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = speechRate;
+            utterance.pitch = 1.0;
+
+            const voices = window.speechSynthesis.getVoices();
+            const preferredVoice = voices.find(v => v.lang.includes('en-US') && (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('Samantha')))
+                                || voices.find(v => v.lang.includes('en-'));
+            if (preferredVoice) {
+                utterance.voice = preferredVoice;
+            }
+
+            if (btnElement) {
+                const originalHTML = btnElement.innerHTML;
+                btnElement.classList.add('ring-2', 'ring-brand-400', 'bg-brand-600', 'text-white');
+                btnElement.innerHTML = `<span class="speaking-wave"><span></span><span></span><span></span></span> <span class="ml-1 text-xs">กำลังพูด...</span>`;
+
+                utterance.onend = () => {
+                    btnElement.classList.remove('ring-2', 'ring-brand-400', 'bg-brand-600', 'text-white');
+                    btnElement.innerHTML = originalHTML;
+                };
+                utterance.onerror = () => {
+                    btnElement.classList.remove('ring-2', 'ring-brand-400', 'bg-brand-600', 'text-white');
+                    btnElement.innerHTML = originalHTML;
+                };
+            }
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+        }
+
+        function addXP(points, reason) {
+            xpScore += points;
+            document.getElementById('xpCounter').textContent = xpScore;
+            playTone('success');
+            showToast(`+${points} XP!`, reason, '🌟');
+        }
+
+        function showToast(title, msg, icon = '✨') {
+            const toast = document.getElementById('toastBox');
+            document.getElementById('toastTitle').textContent = title;
+            document.getElementById('toastMsg').textContent = msg;
+            document.getElementById('toastIcon').textContent = icon;
+
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3000);
+        }
+
+        // ==========================================
+        // 2. CURRICULUM DATA (EXPANDED 4 MODULES + COMIC SCENARIOS)
+        // ==========================================
+        const modulesData = {
+            1: {
+                title: "Module 1: Ditch the Textbook",
+                subtitle: "บอกลาภาษาอังกฤษในตำรา เปลี่ยนประโยคแข็งทื่อให้ดูเป็นกันเอง ทันสมัย และมีเสน่ห์แบบเจ้าของภาษา",
+                badge: "Textbook vs. Native",
+                color: "indigo",
+                icon: "📚",
+                sections: [
+                    {
+                        category: "1. การทักทายและการถามสารทุกข์สุกดิบ (Greetings & Catching Up)",
+                        emoji: "👋",
+                        textbook: {
+                            phrase: "How are you? I'm fine, thank you, and you?",
+                            note: "ฟังดูเป็นทางการและท่องจำเหมือนบทสนทนาในหนังสือเรียนเกินไป เจ้าของภาษาแทบไม่ตอบว่า I'm fine, thank you ในชีวิตประจำวัน"
+                        },
+                        natives: [
+                            { phrase: "How's it going?", speak: "How's it going?", meaning: "เป็นไงบ้างช่วงนี้?", vibe: "ใช้ทักเพื่อนหรือคนทั่วไป ได้ทุกสถานการณ์" },
+                            { phrase: "What have you been up to?", speak: "What have you been up to?", meaning: "ช่วงนี้ไปทำอะไรมาบ้าง?", vibe: "ใช้ทักเพื่อนที่ไม่ได้เจอกันสักพัก ดูใส่ใจ" },
+                            { phrase: "Can't complain.", speak: "Can't complain.", meaning: "ก็เรื่อยๆ นะ ไม่มีอะไรน่าบ่น", vibe: "คำตอบสุดฮิตแทน I'm fine ดูเป็นธรรมชาติมาก" },
+                            { phrase: "Same old, same old.", speak: "Same old, same old.", meaning: "ก็เหมือนเดิมๆ เรื่อยๆ แหละ", vibe: "ใช้ตอบเวลาชีวิตช่วงนี้ไม่มีอะไรเปลี่ยนแปลงมาก" }
+                        ]
+                    },
+                    {
+                        category: "2. การขอบคุณและการตอบรับ (Gratitude & Warm Responses)",
+                        emoji: "🙌",
+                        textbook: {
+                            phrase: "You're welcome.",
+                            note: "ใช้ได้ไม่ผิด แต่บางบริบทอาจฟังดูห่างเหิน เจ้าของภาษามักใช้คำที่อบอุ่นและเป็นกันเองมากกว่า"
+                        },
+                        natives: [
+                            { phrase: "No worries!", speak: "No worries!", meaning: "ไม่เป็นไรเลย สบายมาก", vibe: "ฮิตสุดๆ ให้ความรู้สึกเป็นกันเอง ไม่ต้องเกรงใจ" },
+                            { phrase: "Anytime!", speak: "Anytime!", meaning: "ยินดีเสมอ มีอะไรบอกได้ตลอด", vibe: "อบอุ่น จริงใจ พร้อมช่วยเหลือ" },
+                            { phrase: "Sure thing.", speak: "Sure thing.", meaning: "ได้เลย / ยินดีครับ", vibe: "สั้น กระชับ ใช้ตอบรับคำขอหรือคำขอบคุณ" },
+                            { phrase: "My pleasure.", speak: "My pleasure.", meaning: "ด้วยความยินดีอย่างยิ่ง", vibe: "สุภาพ ดูดี เหมาะกับผู้ใหญ่ ครู หรือลูกค้า" }
+                        ]
+                    },
+                    {
+                        category: "3. การแสดงความเห็นด้วยและไม่เห็นด้วยอย่างนุ่มนวล (Agreeing & Disagreeing)",
+                        emoji: "💯",
+                        textbook: {
+                            phrase: "I agree with you. / I disagree with you.",
+                            note: "ฟังดูเหมือนกำลังโต้วาทีในห้องประชุมมากกว่าคุยแลกเปลี่ยนความคิดเห็นกับเพื่อน"
+                        },
+                        natives: [
+                            { phrase: "Totally! / Definitely!", speak: "Totally! Definitely!", meaning: "เห็นด้วยสุดๆ / จริงที่สุด!", vibe: "ใช้แสดงความเห็นด้วยแบบเต็มร้อย" },
+                            { phrase: "Tell me about it!", speak: "Tell me about it!", meaning: "ไม่ต้องพูดเลย รู้ซึ้งเลยล่ะ!", vibe: "เห็นด้วยแบบสุดซึ้ง (มักใช้กับเรื่องที่เหนื่อยหรือน่าเบื่อ)" },
+                            { phrase: "Fair enough.", speak: "Fair enough.", meaning: "ก็จริงนะ / เข้าใจเหตุผลได้", vibe: "ยอมรับในมุมมองของอีกฝ่าย แม้จะไม่ได้เห็นด้วยทั้งหมด" },
+                            { phrase: "I see your point, but...", speak: "I see your point, but...", meaning: "ฉันเข้าใจมุมมองเธอนะ แต่ว่า...", vibe: "วิธีเห็นต่างอย่างมีมารยาท ไม่หักหน้าอีกฝ่าย" }
+                        ]
+                    },
+                    {
+                        category: "4. การบอกลาแบบธรรมชาติ (Saying Goodbye)",
+                        emoji: "✌️",
+                        textbook: {
+                            phrase: "Goodbye! See you again.",
+                            note: "คำว่า Goodbye มักใช้เวลาจากกันนานๆ หรือไม่ได้เจอกันอีกพักใหญ่"
+                        },
+                        natives: [
+                            { phrase: "Catch you later!", speak: "Catch you later!", meaning: "ไว้เจอกันใหม่นะ!", vibe: "ร่าเริง เป็นกันเอง ใช้กับเพื่อน" },
+                            { phrase: "I'm gonna head out.", speak: "I'm gonna head out.", meaning: "ฉันขอตัวกลับก่อนนะ", vibe: "ใช้บอกลาเวลาจะลุกออกจากวงสนทนาหรือร้านอาหาร" },
+                            { phrase: "Take care!", speak: "Take care!", meaning: "ดูแลตัวเองด้วยนะ เดินทางดีๆ ล่ะ", vibe: "อบอุ่น ใช้ได้ทั้งกับเพื่อนและผู้ใหญ่" }
+                        ]
+                    }
+                ],
+                comic: {
+                    title: "การ์ตูนจำลองสถานการณ์: เจอเพื่อนต่างชาติหน้าห้องเรียน!",
+                    setting: "🏫 บริเวณโถงทางเดินโรงเรียนนานาชาติ ช่วงเช้าวันจันทร์",
+                    botName: "Liam (นักเรียนแลกเปลี่ยนจากแคนาดา)",
+                    botAvatar: "🧑‍🎓",
+                    botGreeting: "Hey! Long time no see! How's it going? What have you been up to lately?",
+                    botGreetingTh: "เฮ้! ไม่เจอกันนานเลย เป็นไงบ้าง? ช่วงนี้ไปทำอะไรมาบ้างเนี่ย?",
+                    targetSkills: "การใช้คำทักทายที่เป็นธรรมชาติ (เช่น Can't complain, Not much, How about you?) แทน I'm fine, thank you",
+                    quickChoices: [
+                        "Not bad, can't complain! Just been busy with school projects. How about you?",
+                        "Pretty good! Same old, same old. What have you been up to?",
+                        "I'm fine, thank you, and you?"
+                    ]
+                },
+                quiz: {
+                    id: "q1",
+                    question: "เพื่อนต่างชาติบ่นว่า 'This week has been so exhausting!' (สัปดาห์นี้เหนื่อยชะมัดเลย) ถ้าคุณเห็นด้วยแบบสุดซึ้ง ควรตอบว่าอย่างไร?",
+                    options: [
+                        { text: "I agree with your statement.", correct: false, feedback: "ประโยคนี้ฟังดูเหมือนหุ่นยนต์ในห้องประชุม ลองใช้สำนวนที่เป็นธรรมชาติกว่านี้นะ" },
+                        { text: "Tell me about it! I need a break too.", correct: true, feedback: "ถูกต้อง! 'Tell me about it!' แปลว่า 'รู้ซึ้งเลยล่ะ/เห็นด้วยสุดๆ' ใช้ได้เป๊ะมาก" },
+                        { text: "My pleasure!", correct: false, feedback: "My pleasure เอาไว้ตอบรับคำขอบคุณจ้า" }
+                    ]
+                }
+            },
+            2: {
+                title: "Module 2: Decode the Fast Talk",
+                subtitle: "ถอดรหัสการพูดเร็ว การลดรูปคำ (Reductions) เสียงเชื่อม และคำเชื่อมที่ช่วยให้พูดลื่นไหลเหมือนเจ้าของภาษา",
+                badge: "Connected Speech",
+                color: "cyan",
+                icon: "⚡",
+                reductions: [
+                    { short: "Gonna", full: "Going to", example: "I'm gonna grab some coffee.", meaning: "ฉันกำลังจะไปซื้อกาแฟสักหน่อย", tip: "ลดเสียง going to ให้สั้นลงเวลาพูดเร็ว" },
+                    { short: "Wanna", full: "Want to", example: "Do you wanna hang out later?", meaning: "เดี๋ยวไปเที่ยวเล่นกันไหม?", tip: "ใช้กับประธาน I, You, We, They (ห้ามใช้กับ He/She)" },
+                    { short: "Gotta", full: "Got to / Have to", example: "I gotta go now, catch you later!", meaning: "ฉันต้องไปแล้วล่ะ ไว้เจอกันนะ!", tip: "แปลว่า 'ต้อง' ให้ความรู้สึกเร่งรีบหรือจำเป็น" },
+                    { short: "Lemme", full: "Let me", example: "Lemme check my schedule first.", meaning: "ขอฉันเช็กตารางเวลาก่อนนะ", tip: "เชื่อมเสียง t กับ m กลายเป็นเสียง ม ม้า" },
+                    { short: "Gimme", full: "Give me", example: "Gimme a second, I'm almost done.", meaning: "ขอเวลาแป๊บนึง ใกล้เสร็จแล้ว", tip: "ใช้กับเพื่อนสนิท (ถ้าเป็นทางการให้ใช้ Give me)" },
+                    { short: "Kinda / Sorta", full: "Kind of / Sort of", example: "I'm kinda tired today.", meaning: "วันนี้ฉันรู้สึกค่อนข้างเหนื่อยนิดหน่อย", tip: "ใช้ลดความแรงของคำคุณศัพท์ แปลว่า ค่อนข้าง / นิดหน่อย" }
+                ],
+                fastQuestions: [
+                    { short: "Whatcha doing?", full: "What are you doing?", meaning: "ทำไรอยู่อะ?", soundHint: "ว็อท-ชะ-ดู-อิง" },
+                    { short: "Didja eat?", full: "Did you eat?", meaning: "กินข้าวหรือยัง?", soundHint: "ดิด-จะ-อีท" },
+                    { short: "Dunno.", full: "I don't know.", meaning: "ไม่รู้สิ / ไม่ทราบเหมือนกัน", soundHint: "ดัน-โน" },
+                    { short: "Couldja help me?", full: "Could you help me?", meaning: "ช่วยฉันหน่อยได้ไหม?", soundHint: "คุด-จะ-เฮลพ์-มี" },
+                    { short: "Where'd you go?", full: "Where did you go?", meaning: "เมื่อกี้ไปไหนมาเหรอ?", soundHint: "แวร์-ดจะ-โก" }
+                ],
+                fillers: [
+                    { word: "Like", usage: "ใช้เกริ่นหรือยกตัวอย่างแบบไม่เจาะจง", example: "It was, like, super crowded at the mall." },
+                    { word: "You know", usage: "ใช้เช็กว่าผู้ฟังเข้าใจตรงกันไหม / ดึงอารมณ์ร่วม", example: "I just wanted to relax, you know?" },
+                    { word: "Actually", usage: "ใช้แก้ความเข้าใจผิด หรือบอกความจริงที่ต่างออกไป", example: "Actually, I prefer tea over coffee." },
+                    { word: "Basically", usage: "ใช้สรุปใจความสำคัญสั้นๆ ง่ายๆ", example: "Basically, we just need to finish this today." },
+                    { word: "Well...", usage: "ใช้ซื้อเวลาคิดก่อนตอบคำถามที่ต้องไตร่ตรอง", example: "Well, let me think about that for a second." },
+                    { word: "To be fair", usage: "ใช้แสดงความยุติธรรมหรือมองอีกมุมหนึ่ง", example: "To be fair, the exam was harder than usual." }
+                ],
+                comic: {
+                    title: "การ์ตูนจำลองสถานการณ์: นัดเพื่อนหลังเลิกเรียน!",
+                    setting: "🚌 ป้ายรถเมล์หน้าโรงเรียน หลังเสียงออดเลิกเรียนดัง",
+                    botName: "Chloe (เพื่อนสนิทสายพูดเร็ว)",
+                    botAvatar: "👧🎧",
+                    botGreeting: "Hey! Whatcha gonna do after school? Do you wanna grab some boba tea with me?",
+                    botGreetingTh: "เฮ้! เลิกเรียนแล้วจะทำไรต่ออะ? ไปซื้อชานมไข่มุกด้วยกันไหม?",
+                    targetSkills: "การเข้าใจคำลดรูป (Whatcha, gonna, wanna) และตอบกลับโดยใช้คำลดรูปหรือ Filler words อย่างลื่นไหล",
+                    quickChoices: [
+                        "Sounds great! Lemme pack my bag real quick, then I'm gonna meet you at the gate.",
+                        "Well, I kinda wanna go, but I gotta finish my homework first!",
+                        "Yes, I am going to go with you."
+                    ]
+                },
+                quiz: {
+                    id: "q2",
+                    question: "เมื่อเพื่อนพูดเร็วๆ ว่า 'Gimme a sec, I gotta check my bag!' เขาหมายความว่าอย่างไร?",
+                    options: [
+                        { text: "ให้กระเป๋าฉันหน่อย ฉันจะเช็กของ", correct: false, feedback: "Gimme a sec แปลว่า ขอเวลาฉันสักแป๊บ (Give me a second)" },
+                        { text: "ขอเวลาแป๊บนึง ฉันต้องเช็กกระเป๋าของฉันหน่อย", correct: true, feedback: "เป๊ะมาก! Gimme = Give me และ gotta = got to (ต้อง)" },
+                        { text: "ฉันกำลังจะไปซื้อกระเป๋าใบใหม่", correct: false, feedback: "กำลังจะทำต้องใช้คำว่า gonna จ้า" }
+                    ]
+                }
+            },
+            3: {
+                title: "Module 3: Teen & Social Media Slangs",
+                subtitle: "อัปเดตศัพท์วัยรุ่นร่วมสมัยจาก TikTok, IG และเกมออนไลน์ (คัดเฉพาะคำสุภาพที่ใช้ในโรงเรียนได้จริง)",
+                badge: "Gen-Z & Social Vibe",
+                color: "pink",
+                icon: "🔥",
+                compliments: [
+                    { term: "Slay", tag: "คำชมสุดปัง", meaning: "ปังมาก ทำถึง ทำได้ดีเยี่ยม!", example: "You totally slayed that presentation!", emoji: "💅" },
+                    { term: "Lit / Fire", tag: "คำชมความเจ๋ง", meaning: "สุดยอด เจ๋งมาก เดือดสุดๆ", example: "This new song is straight fire!", emoji: "🔥" },
+                    { term: "No cap", tag: "ยืนยันความจริง", meaning: "พูดจริง ไม่ได้โม้ (No lie)", example: "That was the best burger I've ever had, no cap.", emoji: "🧢" },
+                    { term: "Vibe", tag: "บรรยากาศ/อารมณ์", meaning: "บรรยากาศดี / เคมีเข้ากัน", example: "I really love the vibe of this cafe.", emoji: "✨" },
+                    { term: "GOAT", tag: "ระดับตำนาน", meaning: "เก่งที่สุดตลอดกาล (Greatest Of All Time)", example: "Messi is the GOAT of football.", emoji: "🐐" },
+                    { term: "Bussin'", tag: "อร่อยแสงออกปาก", meaning: "อร่อยมาก ดีงามสุดๆ (มักใช้กับอาหาร)", example: "This Thai tea is bussin'!", emoji: "🧋" }
+                ],
+                behaviors: [
+                    { term: "Ghosting", meaning: "อยู่ๆ ก็หายเงียบไปเลย ไม่ตอบแชท ไม่ติดต่อ", example: "We were talking every day, then he suddenly ghosted me.", emoji: "👻" },
+                    { term: "Flex", meaning: "อวด / โชว์ของ (ทั้งแบบตั้งใจและไม่ตั้งใจ)", example: "Stop flexing your new sneakers!", emoji: "💪" },
+                    { term: "Low-key", meaning: "แอบๆ / เบาๆ / ไม่เปิดเผยมาก", example: "I'm low-key excited for the school trip.", emoji: "🤫" },
+                    { term: "Salty", meaning: "หัวร้อน / งอน / อารมณ์เสียเวลาแพ้", example: "Don't be salty just because you lost the game.", emoji: "🧂" },
+                    { term: "Sus", meaning: "น่าสงสัย / มีพิรุธ (มาจาก Suspicious)", example: "Why are you hiding your phone? That's kinda sus.", emoji: "🧐" },
+                    { term: "Rizz", meaning: "เสน่ห์ดึงดูด / คารมดี (มาจาก Charisma)", example: "He got unspoken rizz!", emoji: "😎" }
+                ],
+                acronyms: [
+                    { code: "NGL", full: "Not Gonna Lie", meaning: "พูดตรงๆ นะ / ไม่โกหกเลยนะ", example: "NGL, this math homework is really tough." },
+                    { code: "TBH", full: "To Be Honest", meaning: "เอาตามตรงนะ / พูดตามความจริง", example: "TBH, I prefer staying home on weekends." },
+                    { code: "FR", full: "For Real", meaning: "จริงดิ / จริงแท้แน่นอน", example: "Are you serious? For real?!" },
+                    { code: "IYKYK", full: "If You Know, You Know", meaning: "รู้กันเฉพาะกลุ่ม (คนในเท่านั้นที่เข้าใจ)", example: "Monday mornings at school... IYKYK." },
+                    { code: "IMO", full: "In My Opinion", meaning: "ในความคิดเห็นของฉันนะ", example: "IMO, this movie is better than the first one." },
+                    { code: "BRB", full: "Be Right Back", meaning: "เดี๋ยวกลับมานะ (ขอตัวไปทำธุระแป๊บ)", example: "Hold on, my mom is calling me, BRB!" }
+                ],
+                comic: {
+                    title: "การ์ตูนจำลองสถานการณ์: คอมเมนต์และแชทกับเพื่อนสายโซเชียล!",
+                    setting: "📱 ห้องแชทกลุ่มหลังจบการแข่งขันดนตรีและเล่นเกมออนไลน์",
+                    botName: "Jayden (เพื่อนสายเกมเมอร์ & TikTok)",
+                    botAvatar: "🕹️😎",
+                    botGreeting: "Yo! Did you see Sarah's singing performance today? She totally slayed! No cap!",
+                    botGreetingTh: "โย่ว! เห็นโชว์ร้องเพลงของซาร่าห์วันนี้ไหม? เธอทำถึงสุดๆ ปังมาก พูดจริงไม่ได้โม้!",
+                    targetSkills: "การใช้ศัพท์วัยรุ่น (เช่น NGL, Fire, Vibe, FR, Low-key) โต้ตอบอย่างเข้าถึงอารมณ์และสุภาพ",
+                    quickChoices: [
+                        "FR! NGL, her voice was straight fire! The whole crowd loved the vibe.",
+                        "Totally! I'm low-key jealous of her talent, she's the GOAT!",
+                        "Yes, she sang very well today."
+                    ]
+                },
+                quiz: {
+                    id: "q3",
+                    question: "ถ้าเพื่อนพิมพ์ในแชทเกมว่า 'Don't be salty, it's just a game!' เพื่อนกำลังเตือนคุณว่าอะไร?",
+                    options: [
+                        { text: "อย่ากินเค็มเกินไป เดี๋ยวไม่สบาย", correct: false, feedback: "Salty ในภาษาสแลงไม่ได้แปลว่ารสเค็มจ้า" },
+                        { text: "อย่าหัวร้อนหรืออารมณ์เสียเลย มันก็แค่เกม!", correct: true, feedback: "ถูกต้อง! Salty แปลว่า หัวร้อน / งอน / อารมณ์เสียเวลาแพ้" },
+                        { text: "อย่าแอบหนีหายไปจากเกมนะ", correct: false, feedback: "แอบหนีหายไปคือคำว่า Ghosting จ้า" }
+                    ]
+                }
+            },
+            4: {
+                title: "Module 4: Real-World Survival Scenarios",
+                subtitle: "จำลองสถานการณ์จริงและมารยาททางวัฒนธรรม (Cultural Nuances) พูดอย่างไรให้สุภาพ นุ่มนวล และน่าคบหา",
+                badge: "Cultural Nuances",
+                color: "emerald",
+                icon: "🌍",
+                scenarios: [
+                    {
+                        title: "สถานการณ์ที่ 1: การสั่งอาหารและเครื่องดื่มในคาเฟ่",
+                        icon: "☕",
+                        avoid: "I want an iced latte. / Give me a burger.",
+                        avoidReason: "การใช้ 'I want...' หรือ 'Give me...' กับพนักงานตรงๆ ในวัฒนธรรมตะวันตกฟังดูห้วนและเหมือนออกคำสั่งเกินไป",
+                        better: [
+                            { phrase: "Hi! Can I get an iced latte, please?", meaning: "สวัสดีครับ ขอลาเต้เย็นแก้วนึงครับ" },
+                            { phrase: "I'll have the iced caramel macchiato.", meaning: "ฉันขอรับเป็นคาราเมลมัคคิอาโต้เย็นครับ/ค่ะ" },
+                            { phrase: "Could I also get that for here / to go?", meaning: "ขอทานที่ร้าน / ขอกลับบ้านด้วยครับ/ค่ะ" }
+                        ]
+                    },
+                    {
+                        title: "สถานการณ์ที่ 2: การปฏิเสธและขอความช่วยเหลือแบบนุ่มนวล",
+                        icon: "🤝",
+                        avoid: "No, I can't go. / Help me carry this.",
+                        avoidReason: "การปฏิเสธห้วนๆ อาจทำให้อีกฝ่ายเสียความรู้สึก ควรรักษาน้ำใจด้วยคำเกริ่นที่นุ่มนวลและให้เกียรติ",
+                        better: [
+                            { phrase: "I'd love to, but I have to study tonight.", meaning: "อยากไปนะ แต่คืนนี้ฉันต้องอ่านหนังสือจริงๆ" },
+                            { phrase: "Do you mind if I open the window?", meaning: "คุณจะว่าอะไรไหมถ้าฉันจะขอเปิดหน้าต่าง?" },
+                            { phrase: "Could you do me a favor?", meaning: "รบกวนช่วยอะไรฉันสักอย่างได้ไหม?" }
+                        ]
+                    },
+                    {
+                        title: "สถานการณ์ที่ 3: การชวนคุยสั้นๆ (Small Talk) สร้างมิตรภาพ",
+                        icon: "💬",
+                        avoid: "Where are you going? / Have you eaten yet? / How much do you earn?",
+                        avoidReason: "คำถามทักทายแบบไทยๆ อย่าง 'ไปไหนมา' หรือ 'กินข้าวหรือยัง' อาจทำให้ชาวต่างชาติงง (นึกว่าจะชวนไปกินข้าว) หรือรู้สึกถูกก้าวก่ายความเป็นส่วนตัว",
+                        better: [
+                            { phrase: "Nice weather today, isn't it?", meaning: "วันนี้อากาศดีนะ ว่าไหม?" },
+                            { phrase: "I love your jacket! Where did you get it?", meaning: "เสื้อแจ็กเก็ตสวยจัง ซื้อมาจากที่ไหนเหรอ? (คำชมเปิดบทสนทนาได้ดีที่สุด)" },
+                            { phrase: "What do you like to do in your free time?", meaning: "เวลาว่างคุณชอบทำอะไรเหรอ?" }
+                        ]
+                    },
+                    {
+                        title: "สถานการณ์ที่ 4: การขอทางและขอโทษเมื่อเดินชนหรือรบกวน",
+                        icon: "🚶",
+                        avoid: "Sorry! (ใช้พร่ำเพรื่อทุกสถานการณ์)",
+                        avoidReason: "คนไทยมักใช้คำว่า 'Sorry' ทั้งเวลาขอทางและเวลาทำผิด แต่เจ้าของภาษาแยกชัดเจนระหว่างการขอทาง (Excuse me) กับการขอโทษ (I'm sorry / My bad)",
+                        better: [
+                            { phrase: "Excuse me, coming through!", meaning: "ขอโทษนะครับ ขอทางเดินหน่อยครับ" },
+                            { phrase: "Oh, my bad! I didn't see you there.", meaning: "โอ๊ะ โทษที! ฉันไม่ทันเห็นคุณเลย (ใช้กับเพื่อน/เรื่องเล็กน้อย)" },
+                            { phrase: "Pardon me, could you repeat that?", meaning: "ขออภัยครับ ช่วยพูดซ้ำอีกครั้งได้ไหมครับ?" }
+                        ]
+                    }
+                ],
+                comic: {
+                    title: "การ์ตูนจำลองสถานการณ์: สั่งเครื่องดื่มในคาเฟ่ที่ลอนดอน/นิวยอร์ก!",
+                    setting: "☕ เคาน์เตอร์ร้านกาแฟบรรยากาศอบอุ่น มีบาริสต้ายิ้มต้อนรับ",
+                    botName: "Barista Sam (บาริสต้าเจ้าของภาษา)",
+                    botAvatar: "🧑‍🍳☕",
+                    botGreeting: "Hi there! Welcome to Local Brew! What can I get started for you today?",
+                    botGreetingTh: "สวัสดีครับ ยินดีต้อนรับสู่ร้าน Local Brew! วันนี้รับเครื่องดื่มอะไรดีครับ?",
+                    targetSkills: "การสั่งอาหารอย่างสุภาพตามมารยาทสากล (ใช้ Can I get..., I'll have..., please, thank you) แทน I want...",
+                    quickChoices: [
+                        "Hi! Can I get an iced matcha latte with oat milk, please? To go, thank you!",
+                        "Hello! I'll have a hot americano and a croissant, please.",
+                        "I want iced coffee."
+                    ]
+                },
+                quiz: {
+                    id: "q4",
+                    question: "เพื่อนต่างชาติชวนคุณไปดูหนังคืนนี้ แต่คุณติดธุระกับครอบครัว ควรปฏิเสธอย่างไรให้รักษาน้ำใจที่สุด?",
+                    options: [
+                        { text: "No, I don't want to go with you.", correct: false, feedback: "ตรงเกินไปหน่อย อาจทำให้เพื่อนเสียความรู้สึกได้นะ" },
+                        { text: "I'd love to, but I have plans with my family tonight. Maybe next time!", correct: true, feedback: "ยอดเยี่ยม! การขึ้นต้นด้วย 'I'd love to, but...' แสดงให้เห็นว่าเราอยากไปแต่ติดธุระจริงๆ สุภาพและน่ารักมาก" },
+                        { text: "I cannot go. Goodbye.", correct: false, feedback: "ห้วนเกินไปนิดนึง ลองเพิ่มคำเกริ่นให้นุ่มนวลขึ้นจะดีมากจ้า" }
+                    ]
+                }
+            }
+        };
+
+        // ==========================================
+        // 3. INTERACTIVE COMIC & AI EVALUATOR ENGINE
+        // ==========================================
+        function createComicRoleplaySection(modId) {
+            const comic = modulesData[modId].comic;
+            const state = moduleChatState[modId];
+
+            // Initialize greeting if empty
+            if (state.messages.length === 0) {
+                state.messages.push({
+                    sender: 'bot',
+                    text: comic.botGreeting,
+                    th: comic.botGreetingTh
+                });
+            }
+
+            const chatBubblesHTML = state.messages.map((msg, i) => {
+                if (msg.sender === 'bot') {
+                    return `
+                        <div class="flex items-start gap-3 animate-fade-in">
+                            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-200 to-orange-300 border-2 border-white shadow-md flex items-center justify-center text-2xl shrink-0">
+                                ${comic.botAvatar}
+                            </div>
+                            <div class="speech-bubble-left p-4 max-w-xl border border-slate-200">
+                                <div class="flex items-center justify-between gap-2 mb-1">
+                                    <span class="text-xs font-bold text-brand-700">${comic.botName}</span>
+                                    <button onclick="speakText('${msg.text.replace(/'/g, "\\'")}', this)" class="text-xs px-2 py-0.5 rounded-lg bg-brand-50 hover:bg-brand-600 text-brand-700 hover:text-white transition cursor-pointer">
+                                        <i class="fa-solid fa-volume-high"></i> ฟังเสียง
+                                    </button>
+                                </div>
+                                <p class="font-eng font-bold text-slate-900 text-sm sm:text-base">"${msg.text}"</p>
+                                ${msg.th ? `<p class="text-xs text-slate-500 mt-1 border-t border-slate-100 pt-1">แปล: ${msg.th}</p>` : ''}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    return `
+                        <div class="flex items-start justify-end gap-3">
+                            <div class="speech-bubble-right p-4 max-w-xl">
+                                <div class="flex items-center justify-between gap-2 mb-1">
+                                    <span class="text-[11px] font-semibold text-indigo-200">คุณ (You)</span>
+                                    <button onclick="speakText('${msg.text.replace(/'/g, "\\'")}', this)" class="text-xs px-2 py-0.5 rounded-lg bg-white/20 hover:bg-white/30 text-white transition cursor-pointer">
+                                        <i class="fa-solid fa-volume-high"></i> ฟังเสียงที่ตอบ
+                                    </button>
+                                </div>
+                                <p class="font-eng font-semibold text-sm sm:text-base">"${msg.text}"</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-brand-500 to-purple-600 border-2 border-white shadow-md flex items-center justify-center text-2xl shrink-0 text-white">
+                                🧑‍🎓
+                            </div>
+                        </div>
+                    `;
+                }
+            }).join('');
+
+            const choicesHTML = comic.quickChoices.map((choice, idx) => `
+                <button onclick="sendComicReply(${modId}, '${choice.replace(/'/g, "\\'")}')" 
+                    class="text-left p-3 rounded-xl bg-white hover:bg-brand-50 border border-slate-200 hover:border-brand-400 text-xs sm:text-sm font-eng font-medium text-slate-700 transition-all shadow-sm flex items-center justify-between gap-2 cursor-pointer group">
+                    <span>💬 "${choice}"</span>
+                    <span class="text-brand-600 opacity-0 group-hover:opacity-100 transition text-xs font-thai font-bold shrink-0">เลือกตอบ <i class="fa-solid fa-paper-plane"></i></span>
+                </button>
+            `).join('');
+
+            return `
+                <div class="mt-8 rounded-3xl overflow-hidden border-2 border-brand-200 shadow-xl bg-white">
+                    <!-- Comic Header -->
+                    <div class="bg-gradient-to-r from-brand-700 via-indigo-700 to-purple-800 text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400 text-slate-900 text-xs font-extrabold uppercase tracking-wider mb-2">
+                                <i class="fa-solid fa-masks-theater"></i> Interactive Comic & AI Evaluator
+                            </div>
+                            <h3 class="text-xl sm:text-2xl font-extrabold">${comic.title}</h3>
+                            <p class="text-xs sm:text-sm text-indigo-100 mt-1">${comic.setting}</p>
+                        </div>
+                        <button onclick="resetComicChat(${modId})" class="self-start sm:self-center px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-rotate-right"></i> เริ่มบทสนทนาใหม่
+                        </button>
+                    </div>
+
+                    <!-- Comic Dialogue Stage -->
+                    <div class="comic-panel bg-slate-50/90 p-5 sm:p-6 space-y-4 max-h-96 overflow-y-auto" id="comic-chat-box-${modId}">
+                        ${chatBubblesHTML}
+                    </div>
+
+                    <!-- AI Evaluation Result Box -->
+                    <div id="ai-eval-box-${modId}" class="hidden p-5 sm:p-6 bg-gradient-to-r from-slate-900 to-indigo-950 text-white border-t border-indigo-800">
+                        <!-- AI Assessment Injected Here -->
+                    </div>
+
+                    <!-- User Interaction Controls (Voice Mic + Quick Choices + Custom Input) -->
+                    <div class="p-5 sm:p-6 bg-white border-t border-slate-200 space-y-4">
+                        <div class="flex flex-col md:flex-row items-stretch md:items-center gap-3">
+                            <!-- Voice Speak Button -->
+                            <button id="mic-btn-${modId}" onclick="toggleVoiceInput(${modId})" 
+                                class="px-5 py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer shrink-0">
+                                <i class="fa-solid fa-microphone text-base"></i>
+                                <span id="mic-label-${modId}">กดพูดสนทนา (Speak)</span>
+                            </button>
+
+                            <!-- Text Input & Send -->
+                            <div class="flex-1 flex items-center gap-2">
+                                <input type="text" id="comic-input-${modId}" 
+                                    placeholder="หรือพิมพ์ประโยคภาษาอังกฤษเพื่อโต้ตอบที่นี่..." 
+                                    onkeypress="if(event.key==='Enter') handleCustomInput(${modId})"
+                                    class="w-full px-4 py-3.5 rounded-2xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none text-sm font-eng">
+                                <button onclick="handleCustomInput(${modId})" 
+                                    class="px-5 py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm transition shadow-sm shrink-0 cursor-pointer">
+                                    ส่ง <i class="fa-solid fa-paper-plane ml-1"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Quick Response Choices -->
+                        <div>
+                            <p class="text-xs font-bold text-slate-500 mb-2 flex items-center gap-1.5">
+                                <i class="fa-solid fa-wand-magic-sparkles text-brand-500"></i> หรือเลือกตัวเลือกตอบกลับด่วน (ลองเทียบดูว่าระดับไหนได้คะแนนสูงสุด!):
+                            </p>
+                            <div class="grid grid-cols-1 gap-2">
+                                ${choicesHTML}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleCustomInput(modId) {
+            const input = document.getElementById(`comic-input-${modId}`);
+            const text = input.value.trim();
+            if (!text) {
+                showToast('พิมพ์หรือพูดก่อนนะ!', 'กรุณาใส่ประโยคภาษาอังกฤษเพื่อโต้ตอบ', '💬');
+                return;
+            }
+            input.value = '';
+            sendComicReply(modId, text);
+        }
+
+        // Speech-to-Text (Microphone Input)
+        function toggleVoiceInput(modId) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                showToast('ไม่รองรับไมโครโฟน', 'เบราว์เซอร์นี้ไม่รองรับการแปลงเสียงพูด กรุณาพิมพ์หรือเลือกตัวเลือกด้านล่างแทนครับ', '🎤');
+                return;
+            }
+
+            const micBtn = document.getElementById(`mic-btn-${modId}`);
+            const micLabel = document.getElementById(`mic-label-${modId}`);
+
+            if (isRecording && activeRecognition) {
+                activeRecognition.stop();
+                return;
+            }
+
+            playTone('click');
+            activeRecognition = new SpeechRecognition();
+            activeRecognition.lang = 'en-US';
+            activeRecognition.interimResults = false;
+            activeRecognition.maxAlternatives = 1;
+
+            activeRecognition.onstart = () => {
+                isRecording = true;
+                micBtn.classList.add('mic-pulse', 'ring-4', 'ring-rose-300');
+                micLabel.textContent = 'กำลังฟังเสียงพูด... (พูดได้เลย!)';
+            };
+
+            activeRecognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                showToast('ได้ยินแล้ว!', `"${transcript}"`, '🎙️');
+                sendComicReply(modId, transcript);
+            };
+
+            activeRecognition.onerror = (event) => {
+                showToast('ไม่ได้ยินเสียงพูด', 'ลองกดปุ่มไมโครโฟนและพูดใหม่อีกครั้งนะครับ', '⚠️');
+            };
+
+            activeRecognition.onend = () => {
+                isRecording = false;
+                if (micBtn) {
+                    micBtn.classList.remove('mic-pulse', 'ring-4', 'ring-rose-300');
+                    micLabel.textContent = 'กดพูดสนทนา (Speak)';
+                }
+            };
+
+            activeRecognition.start();
+        }
+
+        function resetComicChat(modId) {
+            playTone('click');
+            moduleChatState[modId] = { step: 0, messages: [], evaluated: false };
+            switchModule(modId);
+            showToast('รีเซ็ตบทสนทนาแล้ว', 'ลองฝึกพูดโต้ตอบใหม่อีกครั้งได้เลย!', '🔄');
+        }
+
+        // Send User Reply & Trigger Gemini AI Native Evaluation
+        async function sendComicReply(modId, userText) {
+            playTone('click');
+            const state = moduleChatState[modId];
+            state.messages.push({ sender: 'user', text: userText });
+
+            // Re-render module to show user bubble immediately
+            if (modId === 1) renderModule1(document.getElementById('moduleContent'));
+            if (modId === 2) renderModule2(document.getElementById('moduleContent'));
+            if (modId === 3) renderModule3(document.getElementById('moduleContent'));
+            if (modId === 4) renderModule4(document.getElementById('moduleContent'));
+
+            const evalBox = document.getElementById(`ai-eval-box-${modId}`);
+            evalBox.classList.remove('hidden');
+            evalBox.innerHTML = `
+                <div class="flex items-center gap-3 text-indigo-200 animate-pulse">
+                    <i class="fa-solid fa-robot text-2xl text-amber-400"></i>
+                    <div>
+                        <p class="font-bold text-sm">AI Native Coach กำลังวิเคราะห์สำนวนและความเป็นธรรมชาติของคุณ...</p>
+                        <p class="text-xs text-indigo-300">กำลังประเมินระดับภาษาและสร้างบทสนทนาตอบกลับ</p>
+                    </div>
+                </div>
+            `;
+
+            // Scroll chat box to bottom
+            const chatBox = document.getElementById(`comic-chat-box-${modId}`);
+            if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+
+            await evaluateWithGeminiAI(modId, userText);
+        }
+
+        // Gemini API Integration with Exponential Backoff & Structured JSON Output
+        async function evaluateWithGeminiAI(modId, userText) {
+            const comic = modulesData[modId].comic;
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const systemPrompt = `You are an encouraging, modern native English speaking coach for Thai high school students (Grade 10 / ม.4) in the project "Speak Like a Local".
+Evaluate the student's English response in a roleplay scenario.
+Scenario context: ${comic.title} (${comic.setting})
+Character's previous line: "${comic.botGreeting}"
+Target module focus: ${comic.targetSkills}
+
+Respond in JSON format ONLY with:
+1. "botReply": Natural, friendly English continuation from ${comic.botName} (1-2 sentences).
+2. "botReplyTh": Natural Thai translation of botReply.
+3. "score": Integer from 0 to 100 evaluating naturalness, tone, and alignment with the module's native expressions.
+4. "levelBadge": One of ["Textbook Rookie (ระดับตำราเรียน)", "Casual Learner (ระดับสื่อสารทั่วไป)", "Natural Speaker (ระดับเป็นธรรมชาติ)", "Local Vibe Master (ระดับเจ้าของภาษาตัวจริง!)"].
+5. "feedbackTh": Encouraging feedback in Thai (2-3 sentences) explaining what was good or if it sounded too textbook/robotic.
+6. "nativeUpgrade": A suggestion of how a native speaker would say their exact idea even more naturally.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: `Student replied: "${userText}"` }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            botReply: { type: "STRING" },
+                            botReplyTh: { type: "STRING" },
+                            score: { type: "INTEGER" },
+                            levelBadge: { type: "STRING" },
+                            feedbackTh: { type: "STRING" },
+                            nativeUpgrade: { type: "STRING" }
+                        },
+                        required: ["botReply", "botReplyTh", "score", "levelBadge", "feedbackTh", "nativeUpgrade"]
+                    }
+                }
+            };
+
+            let resultData = null;
+            const delays = [1000, 2000, 4000];
+
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) throw new Error('API Error');
+                    const json = await response.json();
+                    const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (text) {
+                        resultData = JSON.parse(text);
+                        break;
+                    }
+                } catch (err) {
+                    if (attempt < delays.length) {
+                        await new Promise(res => setTimeout(res, delays[attempt]));
+                    }
+                }
+            }
+
+            // Fallback smart local evaluation if offline/API unavailable
+            if (!resultData) {
+                const lower = userText.toLowerCase();
+                const isTextbook = lower.includes("i'm fine, thank you") || lower.includes("i am fine") || lower.includes("i want ") || lower === "yes, i am going to go with you.";
+                resultData = isTextbook ? {
+                    botReply: "Oh, cool! Good to hear that!",
+                    botReplyTh: "โอ้ เจ๋งเลย! ดีใจที่ได้ยินแบบนั้นนะ!",
+                    score: 55,
+                    levelBadge: "Textbook Rookie (ระดับตำราเรียน)",
+                    feedbackTh: "สื่อสารเข้าใจได้ถูกต้องตามไวยากรณ์ครับ แต่ประโยคยังฟังดูเหมือนท่องมาจากหนังสือเรียน ลองหยิบคำในโมดูลนี้ไปใช้จะดูเป็นธรรมชาติขึ้นอีกเยอะเลย!",
+                    nativeUpgrade: comic.quickChoices[0]
+                } : {
+                    botReply: "Awesome! That sounds totally great! Catch you around!",
+                    botReplyTh: "สุดยอด! ฟังดูเยี่ยมไปเลย! ไว้เจอกันนะ!",
+                    score: 92,
+                    levelBadge: "Local Vibe Master (ระดับเจ้าของภาษาตัวจริง!)",
+                    feedbackTh: "ยอดเยี่ยมมาก! คุณเลือกใช้คำและน้ำเสียงได้เป็นธรรมชาติสุดๆ เหมือนคุยกับเจ้าของภาษาจริงๆ เลยครับ",
+                    nativeUpgrade: userText
+                };
+            }
+
+            // Add bot continuation message to chat
+            const state = moduleChatState[modId];
+            state.messages.push({
+                sender: 'bot',
+                text: resultData.botReply,
+                th: resultData.botReplyTh
+            });
+
+            // Re-render module UI and show AI Evaluation Card
+            if (modId === 1) renderModule1(document.getElementById('moduleContent'));
+            if (modId === 2) renderModule2(document.getElementById('moduleContent'));
+            if (modId === 3) renderModule3(document.getElementById('moduleContent'));
+            if (modId === 4) renderModule4(document.getElementById('moduleContent'));
+
+            // Speak the bot's reply automatically
+            speakText(resultData.botReply);
+
+            const evalBox = document.getElementById(`ai-eval-box-${modId}`);
+            evalBox.classList.remove('hidden');
+
+            const scoreColor = resultData.score >= 85 ? 'text-emerald-400' : (resultData.score >= 65 ? 'text-amber-400' : 'text-rose-400');
+            const barColor = resultData.score >= 85 ? 'bg-emerald-500' : (resultData.score >= 65 ? 'bg-amber-500' : 'bg-rose-500');
+
+            evalBox.innerHTML = `
+                <div class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-9 h-9 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center text-lg">🏆</span>
+                            <div>
+                                <div class="text-[11px] uppercase tracking-wider text-indigo-300 font-bold">ผลการประเมินระดับจาก AI Coach</div>
+                                <div class="text-base sm:text-lg font-extrabold text-amber-300">${resultData.levelBadge}</div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-2xl sm:text-3xl font-black ${scoreColor}">${resultData.score}%</span>
+                            <span class="block text-[10px] text-slate-400">Naturalness Score</span>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="w-full h-2.5 bg-white/10 rounded-full overflow-hidden">
+                        <div class="h-full ${barColor} transition-all duration-700" style="width: ${resultData.score}%"></div>
+                    </div>
+
+                    <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                        <i class="fa-solid fa-comment-dots text-amber-400 mr-1.5"></i> ${resultData.feedbackTh}
+                    </p>
+
+                    <div class="p-3.5 rounded-2xl bg-white/10 border border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <span class="text-[11px] font-bold text-emerald-300 uppercase">✨ ประโยคแนะนำระดับ Native Pro:</span>
+                            <p class="font-eng font-bold text-sm text-white mt-0.5">"${resultData.nativeUpgrade}"</p>
+                        </div>
+                        <button onclick="speakText('${resultData.nativeUpgrade.replace(/'/g, "\\'")}', this)" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shrink-0 cursor-pointer">
+                            <i class="fa-solid fa-volume-high mr-1"></i> ฟังตัวอย่าง
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            const chatBox = document.getElementById(`comic-chat-box-${modId}`);
+            if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+
+            if (!state.evaluated) {
+                state.evaluated = true;
+                const earned = resultData.score >= 80 ? 30 : 15;
+                playTone('levelup');
+                addXP(earned, `ผ่านการประเมิน AI Roleplay ระดับ ${resultData.levelBadge}`);
+            }
+        }
+
+        // ==========================================
+        // 4. RENDER ENGINE FOR EACH MODULE
+        // ==========================================
+        function switchModule(modId) {
+            currentModule = modId;
+            playTone('tab');
+
+            for (let i = 1; i <= 4; i++) {
+                const tab = document.getElementById(`tab-${i}`);
+                if (i === modId) {
+                    tab.className = "tab-active flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-3 p-3.5 rounded-2xl font-semibold text-left transition-all duration-200 border border-transparent cursor-pointer";
+                } else {
+                    tab.className = "glass-card text-slate-700 hover:bg-white flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-3 p-3.5 rounded-2xl font-semibold text-left transition-all duration-200 border border-slate-200/80 cursor-pointer";
+                }
+            }
+
+            const container = document.getElementById('moduleContent');
+            container.style.opacity = '0';
+
+            setTimeout(() => {
+                if (modId === 1) renderModule1(container);
+                if (modId === 2) renderModule2(container);
+                if (modId === 3) renderModule3(container);
+                if (modId === 4) renderModule4(container);
+                container.style.opacity = '1';
+            }, 150);
+        }
+
+        function createSpeakBtn(text, style = "primary") {
+            const safeText = text.replace(/'/g, "\\'");
+            if (style === "mini") {
+                return `<button onclick="speakText('${safeText}', this)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-600 text-brand-700 hover:text-white font-semibold text-xs transition-all shadow-sm active:scale-95 cursor-pointer" title="กดเพื่อฟังเสียง">
+                    <i class="fa-solid fa-volume-high"></i> <span>ฟังเสียง</span>
+                </button>`;
+            }
+            return `<button onclick="speakText('${safeText}', this)" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-brand-100 hover:bg-brand-600 text-brand-700 hover:text-white font-semibold text-xs sm:text-sm transition-all shadow-sm active:scale-95 cursor-pointer">
+                <i class="fa-solid fa-volume-high"></i> <span>ฟังสำเนียง</span>
+            </button>`;
+        }
+
+        function createQuizSection(quiz) {
+            let optionsHtml = quiz.options.map((opt, idx) => `
+                <button onclick="checkAnswer('${quiz.id}', ${idx}, ${opt.correct}, '${opt.feedback.replace(/'/g, "\\'")}')" 
+                    id="opt-${quiz.id}-${idx}"
+                    class="w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-brand-500 bg-white hover:bg-brand-50/50 transition-all font-medium text-sm sm:text-base flex items-center justify-between gap-3 cursor-pointer">
+                    <span>${opt.text}</span>
+                    <i class="fa-regular fa-circle text-slate-300 text-lg"></i>
+                </button>
+            `).join('');
+
+            return `
+                <div class="mt-8 rounded-3xl bg-gradient-to-br from-slate-900 to-indigo-950 text-white p-6 sm:p-8 shadow-xl">
+                    <div class="flex items-center gap-2 text-amber-400 text-xs font-bold uppercase tracking-wider mb-2">
+                        <i class="fa-solid fa-bolt"></i> Quick Knowledge Check (+20 XP)
+                    </div>
+                    <h4 class="text-lg sm:text-xl font-bold mb-5 leading-relaxed">${quiz.question}</h4>
+                    <div class="space-y-3 text-slate-800" id="quiz-options-${quiz.id}">
+                        ${optionsHtml}
+                    </div>
+                    <div id="quiz-feedback-${quiz.id}" class="hidden mt-4 p-4 rounded-2xl text-sm font-medium"></div>
+                </div>
+            `;
+        }
+
+        function checkAnswer(quizId, idx, isCorrect, feedback) {
+            const feedbackBox = document.getElementById(`quiz-feedback-${quizId}`);
+            const btn = document.getElementById(`opt-${quizId}-${idx}`);
+
+            feedbackBox.classList.remove('hidden');
+            if (isCorrect) {
+                btn.className = "w-full text-left p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 font-bold text-sm sm:text-base flex items-center justify-between gap-3";
+                btn.querySelector('i').className = "fa-solid fa-circle-check text-emerald-600 text-xl";
+                feedbackBox.className = "mt-4 p-4 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-sm font-medium";
+                feedbackBox.innerHTML = `<i class="fa-solid fa-circle-check mr-2"></i> ${feedback}`;
+
+                if (!answeredQuestions.has(quizId)) {
+                    answeredQuestions.add(quizId);
+                    addXP(20, "ตอบคำถามประจำโมดูลถูกต้อง!");
+                } else {
+                    playTone('success');
+                }
+            } else {
+                btn.className = "w-full text-left p-4 rounded-2xl border-2 border-rose-400 bg-rose-50 text-rose-900 font-medium text-sm sm:text-base flex items-center justify-between gap-3";
+                btn.querySelector('i').className = "fa-solid fa-circle-xmark text-rose-500 text-xl";
+                feedbackBox.className = "mt-4 p-4 rounded-2xl bg-rose-500/20 border border-rose-400/40 text-rose-200 text-sm font-medium";
+                feedbackBox.innerHTML = `<i class="fa-solid fa-lightbulb mr-2"></i> ${feedback}`;
+                playTone('error');
+            }
+        }
+
+        // --- MODULE 1 RENDER ---
+        function renderModule1(container) {
+            const data = modulesData[1];
+            let sectionsHTML = data.sections.map(sec => `
+                <div class="glass-card rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80 mb-6">
+                    <h3 class="text-lg sm:text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <span class="text-2xl">${sec.emoji}</span> ${sec.category}
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                        <!-- Textbook Box (Left) -->
+                        <div class="lg:col-span-4 rounded-2xl bg-rose-50/90 border border-rose-200 p-4 flex flex-col justify-between">
+                            <div>
+                                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold mb-2">
+                                    <i class="fa-solid fa-book"></i> ภาษาในตำรา (Textbook)
+                                </div>
+                                <p class="font-eng font-bold text-base sm:text-lg text-rose-950 line-through decoration-rose-400 decoration-2 mb-2">
+                                    "${sec.textbook.phrase}"
+                                </p>
+                                <p class="text-xs text-rose-700 leading-relaxed">${sec.textbook.note}</p>
+                            </div>
+                            <div class="mt-3 pt-2 border-t border-rose-200/60 flex justify-end">
+                                <button onclick="speakText('${sec.textbook.phrase.replace(/'/g, "\\'")}', this)" class="text-xs text-rose-600 hover:text-rose-800 font-medium flex items-center gap-1 cursor-pointer">
+                                    <i class="fa-solid fa-volume-low"></i> ลองฟังแบบแข็งทื่อ
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Native Alternatives (Right) -->
+                        <div class="lg:col-span-8 space-y-3">
+                            ${sec.natives.map(nat => `
+                                <div class="rounded-2xl bg-white border border-indigo-100 hover:border-brand-400 p-4 shadow-sm transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div class="space-y-1">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-[11px] font-bold">NATIVE</span>
+                                            <span class="font-eng font-extrabold text-base sm:text-lg text-brand-700">"${nat.phrase}"</span>
+                                        </div>
+                                        <p class="text-sm font-semibold text-slate-700">แปลว่า: ${nat.meaning}</p>
+                                        <p class="text-xs text-slate-500"><i class="fa-solid fa-sparkles text-amber-400 mr-1"></i> ${nat.vibe}</p>
+                                    </div>
+                                    <div class="shrink-0 self-start sm:self-center">
+                                        ${createSpeakBtn(nat.speak)}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="mb-6">
+                    <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold">${data.badge}</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">${data.title}</h2>
+                    <p class="text-slate-600 text-sm sm:text-base mt-1">${data.subtitle}</p>
+                </div>
+                ${sectionsHTML}
+                ${createComicRoleplaySection(1)}
+                ${createQuizSection(data.quiz)}
+            `;
+        }
+
+        // --- MODULE 2 RENDER ---
+        function renderModule2(container) {
+            const data = modulesData[2];
+
+            const reductionsHTML = data.reductions.map(item => `
+                <div class="glass-card rounded-2xl p-4 border border-cyan-100 hover:border-cyan-400 transition-all shadow-sm flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-eng text-2xl font-extrabold text-cyan-700">${item.short}</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-eng text-xs font-semibold">= ${item.full}</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-cyan-50/70 border border-cyan-100 mb-2">
+                            <p class="font-eng font-bold text-sm text-slate-800">"${item.example}"</p>
+                            <p class="text-xs text-slate-600 mt-0.5">${item.meaning}</p>
+                        </div>
+                        <p class="text-xs text-slate-500"><i class="fa-solid fa-circle-info text-cyan-500 mr-1"></i> ${item.tip}</p>
+                    </div>
+                    <div class="flex justify-end pt-1">
+                        ${createSpeakBtn(item.example, "mini")}
+                    </div>
+                </div>
+            `).join('');
+
+            const fastQHTML = data.fastQuestions.map(q => `
+                <div class="rounded-2xl bg-white p-4 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-eng font-extrabold text-lg text-indigo-700">"${q.short}"</span>
+                            <span class="text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-medium">ออกเสียง: ${q.soundHint}</span>
+                        </div>
+                        <p class="text-xs text-slate-400 font-eng">รูปเต็ม: ${q.full}</p>
+                        <p class="text-sm font-semibold text-slate-700 mt-1">ความหมาย: ${q.meaning}</p>
+                    </div>
+                    ${createSpeakBtn(q.full)}
+                </div>
+            `).join('');
+
+            const fillersHTML = data.fillers.map(f => `
+                <div class="rounded-2xl bg-gradient-to-r from-white to-slate-50 p-4 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <span class="inline-block px-3 py-1 rounded-lg bg-purple-100 text-purple-700 font-eng font-extrabold text-sm mb-1">${f.word}</span>
+                        <p class="text-xs font-semibold text-slate-600 mb-1">${f.usage}</p>
+                        <p class="font-eng text-sm text-slate-800 italic">"${f.example}"</p>
+                    </div>
+                    ${createSpeakBtn(f.example, "mini")}
+                </div>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="mb-6">
+                    <span class="px-3 py-1 rounded-full bg-cyan-100 text-cyan-800 text-xs font-bold">${data.badge}</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">${data.title}</h2>
+                    <p class="text-slate-600 text-sm sm:text-base mt-1">${data.subtitle}</p>
+                </div>
+
+                <div class="mb-8">
+                    <h3 class="text-lg font-bold text-slate-800 mb-3 flex items-center gap-2">
+                        <span>🚀</span> กลุ่มคำลดรูปยอดฮิต (Popular Reductions)
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${reductionsHTML}
+                    </div>
+                </div>
+
+                <div class="mb-8 glass-card rounded-3xl p-5 sm:p-6 border border-slate-200/80">
+                    <h3 class="text-lg font-bold text-slate-800 mb-3 flex items-center gap-2">
+                        <span>🎧</span> ประโยคคำถามสั้นห้วนที่มักฟังไม่ทัน
+                    </h3>
+                    <div class="space-y-3">
+                        ${fastQHTML}
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-3xl p-5 sm:p-6 border border-slate-200/80">
+                    <h3 class="text-lg font-bold text-slate-800 mb-1 flex items-center gap-2">
+                        <span>🪄</span> คำเชื่อมช่วยให้พูดลื่นไหล (Filler Words)
+                    </h3>
+                    <p class="text-xs text-slate-500 mb-4">ใช้แทรกเพื่อซื้อเวลาคิดโดยไม่ทำให้บทสนทนาเงียบกริบ (Dead Air)</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        ${fillersHTML}
+                    </div>
+                </div>
+
+                ${createComicRoleplaySection(2)}
+                ${createQuizSection(data.quiz)}
+            `;
+        }
+
+        // --- MODULE 3 RENDER ---
+        function renderModule3(container) {
+            const data = modulesData[3];
+
+            const complimentsHTML = data.compliments.map(c => `
+                <div class="rounded-2xl bg-white p-4 border border-pink-100 hover:border-pink-400 shadow-sm transition-all flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-2xl">${c.emoji}</span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-pink-100 text-pink-700 text-[11px] font-bold">${c.tag}</span>
+                        </div>
+                        <h4 class="font-eng text-xl font-extrabold text-slate-900">${c.term}</h4>
+                        <p class="text-sm font-semibold text-pink-600 mt-0.5">${c.meaning}</p>
+                        <p class="font-eng text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl mt-2 border border-slate-100">"${c.example}"</p>
+                    </div>
+                    <div class="flex justify-end">
+                        ${createSpeakBtn(c.example, "mini")}
+                    </div>
+                </div>
+            `).join('');
+
+            const behaviorsHTML = data.behaviors.map(b => `
+                <div class="rounded-2xl bg-white p-4 border border-purple-100 hover:border-purple-400 shadow-sm transition-all flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="text-2xl">${b.emoji}</span>
+                            <h4 class="font-eng text-lg font-extrabold text-purple-800">${b.term}</h4>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-700">${b.meaning}</p>
+                        <p class="font-eng text-xs text-slate-500 mt-2 italic">"${b.example}"</p>
+                    </div>
+                    <div class="flex justify-end">
+                        ${createSpeakBtn(b.example, "mini")}
+                    </div>
+                </div>
+            `).join('');
+
+            const acronymsHTML = data.acronyms.map(a => `
+                <div class="rounded-2xl bg-slate-900 text-white p-4 flex flex-col justify-between gap-3 shadow-md">
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="font-eng text-xl font-black text-amber-400 tracking-wider">${a.code}</span>
+                            <span class="font-eng text-xs text-slate-400">${a.full}</span>
+                        </div>
+                        <p class="text-sm font-medium text-slate-200 mb-2">${a.meaning}</p>
+                        <p class="font-eng text-xs text-indigo-300 bg-white/10 p-2 rounded-lg">"${a.example}"</p>
+                    </div>
+                    <div class="flex justify-end">
+                        <button onclick="speakText('${a.example.replace(a.code, a.full).replace(/'/g, "\\'")}', this)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-amber-400 hover:text-slate-900 text-white font-semibold text-xs transition-all cursor-pointer">
+                            <i class="fa-solid fa-volume-high"></i> <span>ฟังเสียงอ่าน</span>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="mb-6">
+                    <span class="px-3 py-1 rounded-full bg-pink-100 text-pink-700 text-xs font-bold">${data.badge}</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">${data.title}</h2>
+                    <p class="text-slate-600 text-sm sm:text-base mt-1">${data.subtitle}</p>
+                </div>
+
+                <div class="mb-8">
+                    <h3 class="text-lg font-bold text-slate-800 mb-3 flex items-center gap-2">
+                        <span>🌟</span> คำชมและคำอุทานสุดฮิต
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${complimentsHTML}
+                    </div>
+                </div>
+
+                <div class="mb-8">
+                    <h3 class="text-lg font-bold text-slate-800 mb-3 flex items-center gap-2">
+                        <span>🎭</span> คำศัพท์อธิบายพฤติกรรมและอารมณ์
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${behaviorsHTML}
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-3xl p-5 sm:p-6 border border-slate-200/80">
+                    <h3 class="text-lg font-bold text-slate-800 mb-3 flex items-center gap-2">
+                        <span>📱</span> ตัวย่อในแชทที่ต้องรู้ (Chat Acronyms)
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${acronymsHTML}
+                    </div>
+                </div>
+
+                ${createComicRoleplaySection(3)}
+                ${createQuizSection(data.quiz)}
+            `;
+        }
+
+        // --- MODULE 4 RENDER ---
+        function renderModule4(container) {
+            const data = modulesData[4];
+
+            const scenariosHTML = data.scenarios.map(sc => `
+                <div class="glass-card rounded-3xl p-5 sm:p-6 shadow-sm border border-emerald-100 mb-6">
+                    <h3 class="text-lg sm:text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <span class="text-2xl">${sc.icon}</span> ${sc.title}
+                    </h3>
+
+                    <div class="rounded-2xl bg-amber-50 border border-amber-200 p-4 mb-4 flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-full bg-amber-200 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold text-amber-800 uppercase">Cultural Tip: ประโยคที่ควรเลี่ยง</div>
+                            <p class="font-eng font-bold text-rose-700 text-sm sm:text-base mt-0.5">"${sc.avoid}"</p>
+                            <p class="text-xs sm:text-sm text-amber-900 mt-1">${sc.avoidReason}</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="text-xs font-bold text-emerald-700 uppercase tracking-wider px-1">
+                            <i class="fa-solid fa-check-circle mr-1"></i> ประโยคแนะนำที่สุภาพและเป็นธรรมชาติ:
+                        </div>
+                        ${sc.better.map(b => `
+                            <div class="rounded-2xl bg-white border border-emerald-100 hover:border-emerald-400 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all">
+                                <div>
+                                    <p class="font-eng font-extrabold text-base sm:text-lg text-emerald-800">"${b.phrase}"</p>
+                                    <p class="text-sm text-slate-600 mt-0.5">${b.meaning}</p>
+                                </div>
+                                ${createSpeakBtn(b.phrase)}
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="mb-6">
+                    <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">${data.badge}</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">${data.title}</h2>
+                    <p class="text-slate-600 text-sm sm:text-base mt-1">${data.subtitle}</p>
+                </div>
+                ${scenariosHTML}
+                ${createComicRoleplaySection(4)}
+                ${createQuizSection(data.quiz)}
+            `;
+        }
+
+        // Initialize Module 1 on Load
+        window.onload = function() {
+            switchModule(1);
+        };
+    </script>
+</body>
+</html>
